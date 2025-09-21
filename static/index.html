@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>PR Review Agent - Starter</title>
+  <link rel="stylesheet" href="/static/style.css"/>
+</head>
+<body>
+  <div class="container">
+    <h1>PR Review Agent — Starter</h1>
+    <p>Enter a GitHub PR URL (requires <code>GITHUB_TOKEN</code> on server) or upload a unified diff/patch file.</p>
+    <form id="reviewForm">
+      <label>GitHub PR URL:</label>
+      <input type="text" id="pr_url" name="pr_url" placeholder="https://github.com/owner/repo/pull/123" />
+      <p>OR</p>
+      <label>Upload diff/patch file:</label>
+      <input type="file" id="diff_file" name="diff_file" />
+      <br/>
+      <button type="submit">Run Review</button>
+    </form>
+    <hr/>
+    <div id="result"></div>
+  </div>
+  <script>
+  const form = document.getElementById('reviewForm');
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const pr_url = document.getElementById('pr_url').value;
+    const diff_file = document.getElementById('diff_file').files[0];
+    const fd = new FormData();
+    if (pr_url) fd.append('pr_url', pr_url);
+    if (diff_file) fd.append('diff_file', diff_file);
+    const resDiv = document.getElementById('result');
+    resDiv.innerText = 'Running review...';
+    try {
+      const resp = await fetch('/api/review', { method: 'POST', body: fd });
+      const data = await resp.json();
+      if (!resp.ok) {
+        resDiv.innerText = 'Error: ' + (data.error || JSON.stringify(data));
+        return;
+      }
+      // Simple pretty print
+      resDiv.innerHTML = '<h2>Report</h2>';
+      resDiv.innerHTML += '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+    } catch (err) {
+      resDiv.innerText = 'Request failed: ' + err;
+    }
+  });
+  </script>
+</body>
+</html>
